@@ -291,8 +291,8 @@
                     <i class="fab fa-line text-xl mr-2"></i> ส่งใบเสร็จผ่าน LINE ให้ลูกค้า
                 </button>
                 <div class="grid grid-cols-3 gap-2">
-                    <button type="button" onclick="printCurrentReceipt()" class="py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs shadow-sm transition">
-                        <i class="fas fa-print mr-1"></i> พิมพ์ใบเสร็จ
+                    <button type="button" id="btn-print-pdf" onclick="printCurrentReceipt()" class="py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs shadow-sm transition">
+                        <i class="fas fa-file-pdf mr-1"></i> พิมพ์ PDF
                     </button>
                     <button type="button" onclick="copyReceiptText()" class="py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-xs border border-gray-300 transition">
                         <i class="fas fa-copy mr-1"></i> คัดลอก
@@ -989,37 +989,43 @@
             document.getElementById('modal-receipt').classList.add('hidden');
         }
 
-        // ==================== พิมพ์ใบเสร็จผ่านเครื่องพิมพ์ ====================
-        function printCurrentReceipt() {
+        // ==================== สร้างและเปิดไฟล์ใบเสร็จ PDF ====================
+        async function printCurrentReceipt() {
             if (!lastReceipt) return;
-            const rcpt = lastReceipt;
-            const itemsHtml = rcpt.items.map(item =>
-                '<div style="display:flex;justify-content:space-between;margin:3px 0;">' +
-                    '<div style="flex:1;padding-right:6px;">' + escapeHtml(item.name) + ' x' + item.qty + '</div>' +
-                    '<div style="white-space:nowrap;font-weight:700;">' + formatMoney(item.total) + '</div>' +
-                '</div>'
-            ).join('');
 
-            const area = document.getElementById('print-receipt-area');
-            area.innerHTML =
-                '<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">' +
-                    '<div style="font-weight:700;font-size:14px;">' + escapeHtml(rcpt.shopName || CONFIG.SHOP_NAME) + '</div>' +
-                    '<div style="font-size:11px;">ใบเสร็จรับเงินอย่างย่อ</div>' +
-                    '<div style="font-size:11px;font-weight:700;margin-top:2px;">' + escapeHtml(rcpt.receiptNo) + '</div>' +
-                    '<div style="font-size:10px;">' + escapeHtml(rcpt.timestamp) + '</div>' +
-                '</div>' +
-                '<div style="font-size:11px;margin-bottom:6px;border-bottom:1px dashed #000;padding-bottom:6px;">' +
-                    '<div>ลูกค้า: ' + escapeHtml(rcpt.customerName || 'ลูกค้าทั่วไป') + '</div>' +
-                    '<div>ชำระโดย: ' + escapeHtml(rcpt.paymentMethod) + ' | พนักงาน: ' + escapeHtml(rcpt.staffName) + '</div>' +
-                '</div>' +
-                '<div style="border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">' + itemsHtml + '</div>' +
-                '<div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:8px;">' +
-                    '<span>ยอดรวมสุทธิ</span>' +
-                    '<span>฿' + formatMoney(rcpt.grandTotal) + '</span>' +
-                '</div>' +
-                '<div style="text-align:center;font-size:10px;margin-top:6px;">ขอบคุณที่อุดหนุนสินค้าศูนย์ศิลปาชีพบ้านกุดนาขาม</div>';
+            if (lastReceipt.pdfUrl) {
+                openPdfExternal(lastReceipt.pdfUrl);
+                return;
+            }
 
-            window.print();
+            const btn = document.getElementById('btn-print-pdf');
+            const origHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> สร้าง PDF...';
+            btn.disabled = true;
+
+            try {
+                const res = await callGasApi({ action: 'generateReceiptPdf', receipt: lastReceipt });
+                if (!res.ok || !res.pdfUrl) {
+                    showToast(res.error || 'สร้างไฟล์ PDF ไม่สำเร็จ');
+                    return;
+                }
+                lastReceipt.pdfUrl = res.pdfUrl;
+                showToast('สร้างไฟล์ใบเสร็จ PDF เรียบร้อย');
+                openPdfExternal(res.pdfUrl);
+            } catch (err) {
+                showToast('สร้าง PDF ผิดพลาด: ' + err.message);
+            } finally {
+                btn.innerHTML = origHtml;
+                btn.disabled = false;
+            }
+        }
+
+        function openPdfExternal(url) {
+            if (typeof liff !== 'undefined' && liff.isInClient()) {
+                liff.openWindow({ url: url, external: true });
+            } else {
+                window.open(url, '_blank');
+            }
         }
 
         // ==================== ค้นหาและดูใบเสร็จย้อนหลัง ====================
