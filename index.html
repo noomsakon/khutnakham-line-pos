@@ -514,6 +514,11 @@
                     </div>
                 </div>
             </div>
+            <div class="p-4 bg-white border-t border-gray-200 safe-bottom">
+                <button type="button" onclick="copySalesSummaryText()" class="w-full py-2.5 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-xl font-bold text-xs shadow-sm transition flex items-center justify-center">
+                    <i class="fab fa-line text-base mr-1.5"></i> คัดลอกสรุปยอดขายส่ง LINE
+                </button>
+            </div>
         </div>
     </div>
 
@@ -1358,6 +1363,7 @@
                 '🔔 แจ้งเตือนการขาย - ' + (rcpt.shopName || CONFIG.SHOP_NAME),
                 '🧾 เลขที่ใบเสร็จ: ' + rcpt.receiptNo,
                 '🕒 เวลา: ' + (rcpt.timestamp || ''),
+                '👥 ลูกค้า: ' + (rcpt.customerName || 'ลูกค้าทั่วไป'),
                 '👤 พนักงานขาย: ' + (rcpt.staffName || '-'),
                 '',
                 '📦 สินค้าที่ขายและยอดคงเหลือ:'
@@ -1805,6 +1811,7 @@
 
         // ==================== สรุปยอดขายประจำวัน & นำส่งเงินขาย ====================
         let currentHandoverData = null;
+        let currentSalesSummaryData = null;
 
         function getTodayIsoLocal() {
             const now = new Date();
@@ -1825,6 +1832,32 @@
             document.getElementById('modal-sales-summary').classList.add('hidden');
         }
 
+        function copySalesSummaryText() {
+            if (!currentSalesSummaryData) {
+                showToast('กรุณาเลือกวันที่และดูยอดขายก่อนคัดลอก');
+                return;
+            }
+            const d = currentSalesSummaryData;
+            const lines = [
+                '📊 สรุปยอดขายประจำวัน - ' + CONFIG.SHOP_NAME,
+                '📅 วันที่: ' + (d.displayDate || d.date) + ' (' + (d.receiptCount || 0) + ' บิล)',
+                '------------------------------',
+                '💰 ยอดขายรวมทั้งหมด: ฿' + formatMoney(d.totalSales),
+                '• เงินสด: ฿' + formatMoney(d.cashTotal),
+                '• เงินโอน: ฿' + formatMoney(d.transferTotal),
+                '• ใบส่งของ: ฿' + formatMoney(d.deliveryNoteTotal)
+            ];
+            const tops = Array.isArray(d.topProducts) ? d.topProducts : [];
+            if (tops.length > 0) {
+                lines.push('');
+                lines.push('🏆 สินค้าขายดี 10 ลำดับ:');
+                tops.forEach(p => {
+                    lines.push(p.rank + '. ' + p.name + ' (' + p.qty + ' ชิ้น / ฿' + formatMoney(p.amount) + ')');
+                });
+            }
+            copyToClipboard(lines.join('\n'), 'คัดลอกสรุปยอดขายส่ง LINE แล้ว');
+        }
+
         async function loadSalesSummary() {
             const dateVal = document.getElementById('summary-date-input').value || getTodayIsoLocal();
             const loading = document.getElementById('summary-loading');
@@ -1839,6 +1872,7 @@
                     return;
                 }
 
+                currentSalesSummaryData = res;
                 document.getElementById('sum-display-date').innerText = res.displayDate || dateVal;
                 document.getElementById('sum-total-sales').innerText = formatMoney(res.totalSales);
                 document.getElementById('sum-receipt-count').innerText = res.receiptCount || 0;
