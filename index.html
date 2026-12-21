@@ -98,9 +98,12 @@
                         <p class="text-xs text-blue-200 truncate">พนักงาน: <span id="staff-name" class="font-semibold text-white">-</span></p>
                     </div>
                 </div>
-                <div class="flex items-center space-x-2 flex-shrink-0">
-                    <span id="badge-location" class="text-[11px] bg-blue-900/80 border border-blue-400/50 text-blue-100 px-2.5 py-1 rounded-full font-semibold">ทุกคลัง</span>
-                    <button type="button" onclick="openReceiptHistoryModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1 rounded-lg font-bold transition flex items-center" title="ดูและพิมพ์ใบเสร็จย้อนหลัง">
+                <div class="flex items-center space-x-1.5 flex-shrink-0">
+                    <span id="badge-location" class="text-[11px] bg-blue-900/80 border border-blue-400/50 text-blue-100 px-2 py-1 rounded-full font-semibold">ทุกคลัง</span>
+                    <button type="button" onclick="openProductCheckModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2 py-1 rounded-lg font-bold transition flex items-center" title="ตรวจสอบรายละเอียดสินค้า">
+                        <i class="fas fa-box-open mr-1"></i> ตรวจสอบสินค้า
+                    </button>
+                    <button type="button" onclick="openReceiptHistoryModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2 py-1 rounded-lg font-bold transition flex items-center" title="ดูและพิมพ์ใบเสร็จย้อนหลัง">
                         <i class="fas fa-receipt mr-1"></i> ใบเสร็จ
                     </button>
                 </div>
@@ -317,6 +320,105 @@
                 <button type="button" onclick="loadReceiptHistory()" id="btn-search-receipt" class="px-4 py-2 bg-[#1e3a8a] hover:bg-blue-800 text-white rounded-lg font-bold text-sm">ค้นหา</button>
             </div>
             <div id="receipt-history-list" class="p-4 overflow-y-auto space-y-2.5 flex-grow bg-gray-50 min-h-[220px]"></div>
+        </div>
+    </div>
+
+    <!-- ==================== Modal ตรวจสอบสินค้า (สแกน QR/บาร์โค้ด หรือค้นหาดูรายละเอียด) ==================== -->
+    <div id="modal-product-check" class="hidden fixed inset-0 bg-black/60 z-40 flex items-end sm:items-center justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="bg-[#1e3a8a] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#3b82f6]">
+                <h3 class="font-bold text-base"><i class="fas fa-box-open mr-2"></i>ตรวจสอบสินค้า</h3>
+                <button type="button" onclick="closeProductCheckModal()" class="text-blue-200 hover:text-white text-xl"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="p-4 bg-white border-b border-gray-200 space-y-2.5">
+                <button type="button" onclick="startProductCheckScan()" id="btn-check-scan" class="w-full py-2.5 bg-[#06C755] hover:bg-[#05b34c] active:scale-[0.99] text-white rounded-xl font-bold text-sm shadow-sm flex items-center justify-center transition">
+                    <i class="fas fa-qrcode text-lg mr-2"></i> สแกนคิวอาร์โค้ด / บาร์โค้ด
+                </button>
+                <div class="flex space-x-2">
+                    <div class="relative flex-grow">
+                        <div class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                            <i class="fas fa-search text-sm"></i>
+                        </div>
+                        <input type="text" id="check-search-input" onkeypress="if(event.key==='Enter'){searchProductForCheck();}" placeholder="พิมพ์รหัสสินค้า หรือชื่อสินค้า..." class="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                    </div>
+                    <button type="button" onclick="searchProductForCheck()" id="btn-check-search" class="px-4 py-2 bg-[#1e3a8a] hover:bg-blue-800 text-white rounded-lg font-bold text-sm transition flex-shrink-0">
+                        ค้นหา
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 overflow-y-auto flex-grow bg-gray-50 min-h-[260px] safe-bottom">
+                <!-- สถานะเริ่มต้น -->
+                <div id="check-empty-state" class="bg-white rounded-xl border border-dashed border-gray-300 p-8 text-center text-gray-400">
+                    <i class="fas fa-search text-3xl mb-2 text-gray-300"></i>
+                    <p class="text-sm font-semibold text-gray-500">สแกนคิวอาร์โค้ด / บาร์โค้ด หรือพิมพ์ชื่อสินค้า</p>
+                    <p class="text-xs mt-1">เพื่อดูรายละเอียดสินค้า ราคา และยอดคงเหลือแต่ละคลัง</p>
+                </div>
+
+                <!-- รายการผลการค้นหา -->
+                <div id="check-results-box" class="hidden space-y-2">
+                    <div class="flex items-center justify-between px-1">
+                        <span id="check-results-count" class="text-xs font-bold text-[#1e3a8a]">พบสินค้าหลายรายการ กรุณาเลือก</span>
+                    </div>
+                    <div id="check-results-list" class="space-y-2"></div>
+                </div>
+
+                <!-- หน้ารายละเอียดสินค้า -->
+                <div id="check-product-detail" class="hidden space-y-3">
+                    <div class="flex items-center justify-between">
+                        <button type="button" id="btn-check-back-list" onclick="backToCheckResults()" class="hidden text-xs font-bold text-[#1e3a8a] hover:underline flex items-center">
+                            <i class="fas fa-arrow-left mr-1"></i> กลับไปรายการค้นหา
+                        </button>
+                        <button type="button" onclick="resetProductCheckView()" class="text-xs text-gray-500 hover:text-gray-700 ml-auto">
+                            <i class="fas fa-redo mr-1"></i> ค้นหาสินค้าอื่น
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+                        <div id="check-detail-img-wrap" class="w-full h-52 bg-gray-100 flex items-center justify-center overflow-hidden border-b border-gray-100">
+                            <i class="fas fa-box text-4xl text-gray-300"></i>
+                        </div>
+                        <div id="check-detail-thumbs" class="hidden px-3 py-2 bg-slate-50 border-b border-gray-100 flex items-center space-x-2 overflow-x-auto"></div>
+
+                        <div class="p-4 space-y-3">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span id="check-detail-id" class="text-xs font-mono font-bold text-[#1e3a8a] bg-blue-50 px-2 py-0.5 rounded border border-blue-200">-</span>
+                                <span id="check-detail-category" class="hidden text-xs font-semibold text-blue-700 bg-slate-100 px-2 py-0.5 rounded border border-gray-200"></span>
+                                <span id="check-detail-lot" class="hidden text-xs font-mono text-gray-600 bg-gray-100 px-2 py-0.5 rounded border border-gray-200"></span>
+                            </div>
+
+                            <div>
+                                <h4 id="check-detail-name" class="text-base font-bold text-gray-800 leading-snug">-</h4>
+                                <p class="text-xl font-bold text-green-700 mt-1">
+                                    ฿<span id="check-detail-price">0.00</span>
+                                    <span class="text-xs font-normal text-gray-500">/ <span id="check-detail-unit">ชิ้น</span></span>
+                                </p>
+                            </div>
+
+                            <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-[#1e3a8a]"><i class="fas fa-warehouse mr-1"></i>ยอดคงเหลือแยกตามคลัง</span>
+                                    <span class="text-xs font-bold text-green-700">รวมทั้งหมด <span id="check-detail-total-stock">0</span> <span id="check-detail-total-unit">ชิ้น</span></span>
+                                </div>
+                                <div id="check-detail-locations" class="space-y-1.5"></div>
+                            </div>
+
+                            <div id="check-detail-dim-box" class="hidden text-xs text-gray-600 bg-gray-50 rounded-lg p-2.5 border border-gray-200">
+                                <span class="font-bold text-gray-700"><i class="fas fa-ruler-combined mr-1 text-[#3b82f6]"></i>ขนาดสินค้า:</span>
+                                <span id="check-detail-dim" class="ml-1">-</span>
+                            </div>
+
+                            <div id="check-detail-story-box" class="hidden text-xs text-gray-700 bg-gray-50 rounded-lg p-3 border border-gray-200 leading-relaxed">
+                                <p class="font-bold text-gray-800 mb-1"><i class="fas fa-info-circle mr-1 text-[#3b82f6]"></i>คุณลักษณะของสินค้า / สตอรี่</p>
+                                <p id="check-detail-story" class="whitespace-pre-line"></p>
+                            </div>
+
+                            <p id="check-detail-updated" class="hidden text-[11px] text-gray-400 text-right"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -989,42 +1091,302 @@
             document.getElementById('modal-receipt').classList.add('hidden');
         }
 
-        // ==================== สร้างและเปิดไฟล์ใบเสร็จ PDF ====================
+        // ==================== สร้างและดาวน์โหลดไฟล์ใบเสร็จ PDF ลงอุปกรณ์โดยตรง ====================
         async function printCurrentReceipt() {
             if (!lastReceipt) return;
 
-            if (lastReceipt.pdfUrl) {
-                openPdfExternal(lastReceipt.pdfUrl);
+            if (lastReceipt.pdfBase64) {
+                downloadPdfFromBase64(lastReceipt.pdfBase64, lastReceipt.pdfFileName || ('ใบเสร็จ_' + lastReceipt.receiptNo + '.pdf'));
                 return;
             }
 
             const btn = document.getElementById('btn-print-pdf');
             const origHtml = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> สร้าง PDF...';
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> กำลังโหลด...';
             btn.disabled = true;
 
             try {
                 const res = await callGasApi({ action: 'generateReceiptPdf', receipt: lastReceipt });
-                if (!res.ok || !res.pdfUrl) {
+                if (!res.ok || !res.pdfBase64) {
                     showToast(res.error || 'สร้างไฟล์ PDF ไม่สำเร็จ');
                     return;
                 }
-                lastReceipt.pdfUrl = res.pdfUrl;
-                showToast('สร้างไฟล์ใบเสร็จ PDF เรียบร้อย');
-                openPdfExternal(res.pdfUrl);
+                const fileName = res.fileName || ('ใบเสร็จ_' + lastReceipt.receiptNo + '.pdf');
+                lastReceipt.pdfBase64 = res.pdfBase64;
+                lastReceipt.pdfFileName = fileName;
+                downloadPdfFromBase64(res.pdfBase64, fileName);
             } catch (err) {
-                showToast('สร้าง PDF ผิดพลาด: ' + err.message);
+                showToast('ดาวน์โหลด PDF ผิดพลาด: ' + err.message);
             } finally {
                 btn.innerHTML = origHtml;
                 btn.disabled = false;
             }
         }
 
-        function openPdfExternal(url) {
-            if (typeof liff !== 'undefined' && liff.isInClient()) {
-                liff.openWindow({ url: url, external: true });
+        function downloadPdfFromBase64(base64, fileName) {
+            try {
+                const byteChars = atob(base64);
+                const byteNumbers = new Array(byteChars.length);
+                for (let i = 0; i < byteChars.length; i++) {
+                    byteNumbers[i] = byteChars.charCodeAt(i);
+                }
+                const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'application/pdf' });
+                const blobUrl = URL.createObjectURL(blob);
+
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                link.download = fileName;
+                link.style.display = 'none';
+                document.body.appendChild(link);
+                link.click();
+
+                setTimeout(() => {
+                    if (link.parentNode) document.body.removeChild(link);
+                }, 200);
+                setTimeout(() => {
+                    URL.revokeObjectURL(blobUrl);
+                }, 60000);
+
+                showToast('ดาวน์โหลดไฟล์ ' + fileName + ' เรียบร้อย');
+            } catch (e) {
+                showToast('ไม่สามารถบันทึกไฟล์ PDF บนอุปกรณ์นี้ได้');
+            }
+        }
+
+        // ==================== เมนูตรวจสอบสินค้า (สแกน QR/บาร์โค้ด หรือค้นหาดูรายละเอียด) ====================
+        let checkSearchResults = [];
+
+        function openProductCheckModal() {
+            resetProductCheckView();
+            document.getElementById('modal-product-check').classList.remove('hidden');
+        }
+
+        function closeProductCheckModal() {
+            document.getElementById('modal-product-check').classList.add('hidden');
+        }
+
+        function resetProductCheckView() {
+            checkSearchResults = [];
+            document.getElementById('check-search-input').value = '';
+            document.getElementById('check-results-box').classList.add('hidden');
+            document.getElementById('check-product-detail').classList.add('hidden');
+            document.getElementById('check-empty-state').classList.remove('hidden');
+        }
+
+        async function startProductCheckScan() {
+            if (!liff.isInClient()) {
+                showToast('กรุณาเปิดผ่านแอป LINE บนมือถือเพื่อใช้กล้องสแกน');
+                document.getElementById('check-search-input').focus();
+                return;
+            }
+            try {
+                if (typeof liff.scanCodeV2 !== 'function') {
+                    showToast('อุปกรณ์นี้ไม่รองรับการสแกน กรุณาพิมพ์รหัสหรือชื่อสินค้าแทน');
+                    return;
+                }
+                const result = await liff.scanCodeV2();
+                if (result && result.value) {
+                    document.getElementById('check-search-input').value = result.value;
+                    await searchProductForCheck(result.value);
+                }
+            } catch (err) {
+                if (err && err.code === 'USER_CANCEL') return;
+                showToast('ไม่สามารถเปิดกล้องสแกนได้ กรุณาตรวจสอบสิทธิ์ Scan QR ใน LIFF');
+            }
+        }
+
+        async function searchProductForCheck(overrideQuery) {
+            const query = (overrideQuery !== undefined ? overrideQuery : document.getElementById('check-search-input').value).trim();
+            if (!query) {
+                showToast('กรุณาสแกนคิวอาร์โค้ด/บาร์โค้ด หรือพิมพ์ชื่อสินค้า');
+                return;
+            }
+
+            const btn = document.getElementById('btn-check-search');
+            const origHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            btn.disabled = true;
+
+            try {
+                const res = await callGasApi({ action: 'getProduct', query: query });
+                if (!res.ok) {
+                    showToast(res.error || 'ไม่พบสินค้าที่ค้นหา');
+                    return;
+                }
+
+                checkSearchResults = Array.isArray(res.items) ? res.items : (res.product ? [res.product] : []);
+                if (checkSearchResults.length > 1) {
+                    renderCheckSearchResults(checkSearchResults);
+                } else if (checkSearchResults.length === 1) {
+                    showCheckProductDetail(checkSearchResults[0], false);
+                } else {
+                    showToast('ไม่พบสินค้าที่ค้นหา');
+                }
+            } catch (err) {
+                showToast('ค้นหาสินค้าล้มเหลว: ' + err.message);
+            } finally {
+                btn.innerHTML = origHtml;
+                btn.disabled = false;
+            }
+        }
+
+        function renderCheckSearchResults(items) {
+            const list = document.getElementById('check-results-list');
+            list.innerHTML = '';
+            document.getElementById('check-results-count').innerText = 'พบสินค้า ' + items.length + ' รายการ (แตะเพื่อดูรายละเอียด)';
+
+            items.forEach(item => {
+                const thumbUrl = formatDriveThumb(item.imageUrl);
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = 'w-full bg-white rounded-xl border border-gray-200 p-3 text-left hover:bg-blue-50 flex items-center gap-3 shadow-sm transition';
+                row.onclick = () => showCheckProductDetail(item, true);
+                row.innerHTML =
+                    '<div class="w-12 h-12 rounded-lg bg-gray-100 border border-gray-200 overflow-hidden flex-shrink-0 flex items-center justify-center">' +
+                        (thumbUrl
+                            ? '<img src="' + thumbUrl + '" alt="product" class="w-full h-full object-cover">'
+                            : '<i class="fas fa-box text-gray-300"></i>') +
+                    '</div>' +
+                    '<div class="min-w-0 flex-grow">' +
+                        '<p class="text-xs font-mono font-bold text-[#1e3a8a]">' + escapeHtml(item.id) + '</p>' +
+                        '<p class="text-sm font-semibold text-gray-800 truncate">' + escapeHtml(item.name) + '</p>' +
+                        (item.category ? '<p class="text-[11px] text-gray-400 truncate">' + escapeHtml(item.category) + '</p>' : '') +
+                    '</div>' +
+                    '<div class="text-right flex-shrink-0">' +
+                        '<p class="text-sm font-bold text-green-700">฿' + formatMoney(item.price) + '</p>' +
+                        '<p class="text-[11px] text-gray-500">คงเหลือ ' + (Number(item.currentStock) || 0) + '</p>' +
+                    '</div>';
+                list.appendChild(row);
+            });
+
+            document.getElementById('check-empty-state').classList.add('hidden');
+            document.getElementById('check-product-detail').classList.add('hidden');
+            document.getElementById('check-results-box').classList.remove('hidden');
+        }
+
+        function backToCheckResults() {
+            if (checkSearchResults.length > 1) {
+                document.getElementById('check-product-detail').classList.add('hidden');
+                document.getElementById('check-results-box').classList.remove('hidden');
             } else {
-                window.open(url, '_blank');
+                resetProductCheckView();
+            }
+        }
+
+        function setCheckMainImage(url) {
+            const imgWrap = document.getElementById('check-detail-img-wrap');
+            const fullUrl = formatDriveThumb(url, 'w600');
+            imgWrap.innerHTML = fullUrl
+                ? '<img src="' + fullUrl + '" alt="product" class="w-full h-full object-contain bg-white">'
+                : '<i class="fas fa-box text-4xl text-gray-300"></i>';
+        }
+
+        function showCheckProductDetail(product, fromList) {
+            document.getElementById('check-empty-state').classList.add('hidden');
+            document.getElementById('check-results-box').classList.add('hidden');
+            document.getElementById('check-product-detail').classList.remove('hidden');
+
+            const backBtn = document.getElementById('btn-check-back-list');
+            if (fromList && checkSearchResults.length > 1) {
+                backBtn.classList.remove('hidden');
+            } else {
+                backBtn.classList.add('hidden');
+            }
+
+            // รูปภาพหลัก + รูปย่อย
+            const imgs = Array.isArray(product.images) && product.images.length > 0
+                ? product.images
+                : (product.imageUrl ? [product.imageUrl] : []);
+            setCheckMainImage(imgs[0] || '');
+
+            const thumbsWrap = document.getElementById('check-detail-thumbs');
+            thumbsWrap.innerHTML = '';
+            if (imgs.length > 1) {
+                imgs.forEach(imgUrl => {
+                    const tBtn = document.createElement('button');
+                    tBtn.type = 'button';
+                    tBtn.className = 'w-12 h-12 rounded-lg overflow-hidden border border-gray-300 hover:border-[#1e3a8a] flex-shrink-0 bg-white';
+                    tBtn.onclick = () => setCheckMainImage(imgUrl);
+                    tBtn.innerHTML = '<img src="' + formatDriveThumb(imgUrl, 'w160') + '" alt="thumb" class="w-full h-full object-cover">';
+                    thumbsWrap.appendChild(tBtn);
+                });
+                thumbsWrap.classList.remove('hidden');
+            } else {
+                thumbsWrap.classList.add('hidden');
+            }
+
+            const unitText = product.unit || 'ชิ้น';
+            document.getElementById('check-detail-id').innerText = product.id || '-';
+            document.getElementById('check-detail-name').innerText = product.name || '-';
+            document.getElementById('check-detail-price').innerText = formatMoney(product.price);
+            document.getElementById('check-detail-unit').innerText = unitText;
+            document.getElementById('check-detail-total-stock').innerText = Number(product.currentStock) || 0;
+            document.getElementById('check-detail-total-unit').innerText = unitText;
+
+            const catEl = document.getElementById('check-detail-category');
+            if (product.category) {
+                catEl.innerText = product.category;
+                catEl.classList.remove('hidden');
+            } else {
+                catEl.classList.add('hidden');
+            }
+
+            const lotEl = document.getElementById('check-detail-lot');
+            if (product.lotNo) {
+                lotEl.innerText = 'Lot: ' + product.lotNo;
+                lotEl.classList.remove('hidden');
+            } else {
+                lotEl.classList.add('hidden');
+            }
+
+            // สต็อกแยกตามคลัง
+            const locWrap = document.getElementById('check-detail-locations');
+            locWrap.innerHTML = '';
+            const locs = Array.isArray(product.locations) ? product.locations : [];
+            const activeLocs = locs.filter(l => l && (String(l.name || '').trim() !== '' || Number(l.stock) > 0));
+            if (activeLocs.length === 0) {
+                locWrap.innerHTML = '<p class="text-xs text-gray-400">ยังไม่มีข้อมูลสถานที่จัดเก็บ</p>';
+            } else {
+                activeLocs.forEach(l => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border border-blue-100 text-xs';
+                    const qtyNum = Number(l.stock) || 0;
+                    row.innerHTML =
+                        '<span class="font-semibold text-gray-700">' + escapeHtml(l.name || ('สถานที่จัดเก็บ ' + l.slot)) + '</span>' +
+                        '<span class="font-bold ' + (qtyNum > 0 ? 'text-[#1e3a8a]' : 'text-red-500') + '">' + qtyNum + ' ' + escapeHtml(unitText) + '</span>';
+                    locWrap.appendChild(row);
+                });
+            }
+
+            // ขนาดสินค้า
+            const dimParts = [];
+            if (product.width) dimParts.push('กว้าง ' + product.width);
+            if (product.length) dimParts.push('ยาว ' + product.length);
+            if (product.height) dimParts.push('สูง ' + product.height);
+            const dimBox = document.getElementById('check-detail-dim-box');
+            if (dimParts.length > 0) {
+                document.getElementById('check-detail-dim').innerText = dimParts.join(' x ');
+                dimBox.classList.remove('hidden');
+            } else {
+                dimBox.classList.add('hidden');
+            }
+
+            // คุณลักษณะ/สตอรี่
+            const storyBox = document.getElementById('check-detail-story-box');
+            if (product.story) {
+                document.getElementById('check-detail-story').innerText = product.story;
+                storyBox.classList.remove('hidden');
+            } else {
+                storyBox.classList.add('hidden');
+            }
+
+            // อัปเดตล่าสุด
+            const updEl = document.getElementById('check-detail-updated');
+            if (product.lastUpdated) {
+                updEl.innerText = 'อัปเดตล่าสุด: ' + product.lastUpdated;
+                updEl.classList.remove('hidden');
+            } else {
+                updEl.classList.add('hidden');
             }
         }
 
@@ -1092,10 +1454,10 @@
             return n.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
 
-        function formatDriveThumb(url) {
+        function formatDriveThumb(url, size) {
             if (!url) return '';
             const match = String(url).match(/[-\w]{25,}/);
-            return match ? ('https://drive.google.com/thumbnail?id=' + match[0] + '&sz=w240') : url;
+            return match ? ('https://drive.google.com/thumbnail?id=' + match[0] + '&sz=' + (size || 'w240')) : url;
         }
 
         function escapeHtml(str) {
