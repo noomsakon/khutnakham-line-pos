@@ -25,6 +25,24 @@
         .safe-bottom {
             padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
         }
+        #print-receipt-area { display: none; }
+        @media print {
+            body * { visibility: hidden !important; }
+            #print-receipt-area, #print-receipt-area * { visibility: visible !important; }
+            #print-receipt-area {
+                display: block !important;
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 80mm;
+                padding: 4mm;
+                background: #fff;
+                color: #000;
+                font-family: 'Sarabun', sans-serif;
+                font-size: 12px;
+                line-height: 1.45;
+            }
+        }
     </style>
 </head>
 <body class="text-gray-800 antialiased min-h-screen flex flex-col">
@@ -82,6 +100,9 @@
                 </div>
                 <div class="flex items-center space-x-2 flex-shrink-0">
                     <span id="badge-location" class="text-[11px] bg-blue-900/80 border border-blue-400/50 text-blue-100 px-2.5 py-1 rounded-full font-semibold">ทุกคลัง</span>
+                    <button type="button" onclick="openReceiptHistoryModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1 rounded-lg font-bold transition flex items-center" title="ดูและพิมพ์ใบเสร็จย้อนหลัง">
+                        <i class="fas fa-receipt mr-1"></i> ใบเสร็จ
+                    </button>
                 </div>
             </div>
         </header>
@@ -269,17 +290,38 @@
                 <button type="button" onclick="shareReceiptViaLine()" id="btn-share-line" class="w-full py-3 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-xl font-bold text-sm shadow flex items-center justify-center transition">
                     <i class="fab fa-line text-xl mr-2"></i> ส่งใบเสร็จผ่าน LINE ให้ลูกค้า
                 </button>
-                <div class="grid grid-cols-2 gap-2.5">
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="printCurrentReceipt()" class="py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs shadow-sm transition">
+                        <i class="fas fa-print mr-1"></i> พิมพ์ใบเสร็จ
+                    </button>
                     <button type="button" onclick="copyReceiptText()" class="py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-xs border border-gray-300 transition">
-                        <i class="fas fa-copy mr-1"></i> คัดลอกข้อความ
+                        <i class="fas fa-copy mr-1"></i> คัดลอก
                     </button>
                     <button type="button" onclick="finishAndNewSale()" class="py-2.5 bg-[#1e3a8a] hover:bg-blue-800 text-white rounded-xl font-bold text-xs transition">
-                        <i class="fas fa-plus-circle mr-1"></i> ขายรายการใหม่
+                        <i class="fas fa-plus-circle mr-1"></i> ขายใหม่
                     </button>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- ==================== Modal ค้นหาใบเสร็จย้อนหลัง ==================== -->
+    <div id="modal-receipt-history" class="hidden fixed inset-0 bg-black/60 z-40 flex items-end sm:items-center justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="bg-[#1e3a8a] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#3b82f6]">
+                <h3 class="font-bold text-base"><i class="fas fa-receipt mr-2"></i>รายการใบเสร็จ (ดู / พิมพ์ / ส่ง LINE)</h3>
+                <button type="button" onclick="closeReceiptHistoryModal()" class="text-blue-200 hover:text-white text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-4 bg-white border-b border-gray-200 flex space-x-2">
+                <input type="text" id="receipt-search-input" onkeypress="if(event.key==='Enter'){loadReceiptHistory();}" placeholder="ค้นหาเลขที่ใบเสร็จ (LN-...) หรือชื่อลูกค้า..." class="flex-grow px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                <button type="button" onclick="loadReceiptHistory()" id="btn-search-receipt" class="px-4 py-2 bg-[#1e3a8a] hover:bg-blue-800 text-white rounded-lg font-bold text-sm">ค้นหา</button>
+            </div>
+            <div id="receipt-history-list" class="p-4 overflow-y-auto space-y-2.5 flex-grow bg-gray-50 min-h-[220px]"></div>
+        </div>
+    </div>
+
+    <!-- ==================== พื้นที่สำหรับสั่งพิมพ์ใบเสร็จ (เครื่องพิมพ์ใบเสร็จ 80mm / A4) ==================== -->
+    <div id="print-receipt-area"></div>
 
     <!-- ==================== Toast แจ้งเตือน ==================== -->
     <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] bg-gray-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
@@ -289,8 +331,8 @@
         // ตั้งค่าก่อนนำไปวางบน GitHub Pages (แทนที่ค่าทั้ง 2 ช่องด้านล่าง)
         // =====================================================================
         const CONFIG = {
-            LIFF_ID: '2013305839-t95TJsZB',          // วาง LIFF ID จาก LINE Developers (เช่น 2001234567-xxxxxxxx)
-            GAS_API_URL: 'https://script.google.com/macros/s/AKfycbywUZKnfOBF8gjZTKqtMZKkuvxqknekzA42mTbkO8K72As1Rwjpfo_6gaVuF9rg--u5/exec',   // วาง Web App URL ที่ลงท้ายด้วย /exec จาก Apps Script
+            LIFF_ID: '2013305839-t95TJsZB',
+            GAS_API_URL: 'https://script.google.com/macros/s/AKfycbywUZKnfOBF8gjZTKqtMZKkuvxqknekzA42mTbkO8K72As1Rwjpfo_6gaVuF9rg--u5/exec',
             SHOP_NAME: 'ศูนย์ศิลปาชีพบ้านกุดนาขาม'
         };
 
@@ -945,6 +987,97 @@
             document.getElementById('product-card').classList.add('hidden');
             document.getElementById('empty-state').classList.remove('hidden');
             document.getElementById('modal-receipt').classList.add('hidden');
+        }
+
+        // ==================== พิมพ์ใบเสร็จผ่านเครื่องพิมพ์ ====================
+        function printCurrentReceipt() {
+            if (!lastReceipt) return;
+            const rcpt = lastReceipt;
+            const itemsHtml = rcpt.items.map(item =>
+                '<div style="display:flex;justify-content:space-between;margin:3px 0;">' +
+                    '<div style="flex:1;padding-right:6px;">' + escapeHtml(item.name) + ' x' + item.qty + '</div>' +
+                    '<div style="white-space:nowrap;font-weight:700;">' + formatMoney(item.total) + '</div>' +
+                '</div>'
+            ).join('');
+
+            const area = document.getElementById('print-receipt-area');
+            area.innerHTML =
+                '<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">' +
+                    '<div style="font-weight:700;font-size:14px;">' + escapeHtml(rcpt.shopName || CONFIG.SHOP_NAME) + '</div>' +
+                    '<div style="font-size:11px;">ใบเสร็จรับเงินอย่างย่อ</div>' +
+                    '<div style="font-size:11px;font-weight:700;margin-top:2px;">' + escapeHtml(rcpt.receiptNo) + '</div>' +
+                    '<div style="font-size:10px;">' + escapeHtml(rcpt.timestamp) + '</div>' +
+                '</div>' +
+                '<div style="font-size:11px;margin-bottom:6px;border-bottom:1px dashed #000;padding-bottom:6px;">' +
+                    '<div>ลูกค้า: ' + escapeHtml(rcpt.customerName || 'ลูกค้าทั่วไป') + '</div>' +
+                    '<div>ชำระโดย: ' + escapeHtml(rcpt.paymentMethod) + ' | พนักงาน: ' + escapeHtml(rcpt.staffName) + '</div>' +
+                '</div>' +
+                '<div style="border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;">' + itemsHtml + '</div>' +
+                '<div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;margin-bottom:8px;">' +
+                    '<span>ยอดรวมสุทธิ</span>' +
+                    '<span>฿' + formatMoney(rcpt.grandTotal) + '</span>' +
+                '</div>' +
+                '<div style="text-align:center;font-size:10px;margin-top:6px;">ขอบคุณที่อุดหนุนสินค้าศูนย์ศิลปาชีพบ้านกุดนาขาม</div>';
+
+            window.print();
+        }
+
+        // ==================== ค้นหาและดูใบเสร็จย้อนหลัง ====================
+        let cachedReceipts = [];
+
+        function openReceiptHistoryModal() {
+            document.getElementById('receipt-search-input').value = '';
+            document.getElementById('modal-receipt-history').classList.remove('hidden');
+            loadReceiptHistory();
+        }
+
+        function closeReceiptHistoryModal() {
+            document.getElementById('modal-receipt-history').classList.add('hidden');
+        }
+
+        async function loadReceiptHistory() {
+            const listEl = document.getElementById('receipt-history-list');
+            const query = document.getElementById('receipt-search-input').value.trim();
+            listEl.innerHTML = '<div class="text-center py-10 text-gray-400 text-sm"><i class="fas fa-spinner fa-spin mr-1.5"></i> กำลังโหลดรายการใบเสร็จ...</div>';
+
+            try {
+                const res = await callGasApi({ action: 'getReceipts', query: query });
+                if (!res.ok) {
+                    listEl.innerHTML = '<div class="text-center py-10 text-red-500 text-sm">' + escapeHtml(res.error || 'โหลดข้อมูลไม่สำเร็จ') + '</div>';
+                    return;
+                }
+                cachedReceipts = res.receipts || [];
+                if (cachedReceipts.length === 0) {
+                    listEl.innerHTML = '<div class="text-center py-10 text-gray-400 text-sm">ไม่พบรายการใบเสร็จ</div>';
+                    return;
+                }
+
+                listEl.innerHTML = '';
+                cachedReceipts.forEach((rcpt, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-white rounded-xl border border-gray-200 p-3.5 shadow-sm flex items-center justify-between gap-2';
+                    card.innerHTML =
+                        '<div class="min-w-0">' +
+                            '<p class="font-mono text-xs font-bold text-[#1e3a8a]">' + escapeHtml(rcpt.receiptNo) + '</p>' +
+                            '<p class="text-xs text-gray-500 mt-0.5">' + escapeHtml(rcpt.timestamp) + ' • ' + escapeHtml(rcpt.customerName) + '</p>' +
+                            '<p class="text-sm font-bold text-green-700 mt-1">฿' + formatMoney(rcpt.grandTotal) + ' <span class="text-[11px] font-normal text-gray-500">(' + rcpt.items.length + ' รายการ)</span></p>' +
+                        '</div>' +
+                        '<button type="button" onclick="openSavedReceipt(' + idx + ')" class="px-3 py-2 bg-blue-50 hover:bg-blue-100 text-[#1e3a8a] border border-blue-200 rounded-lg font-bold text-xs flex-shrink-0 transition">' +
+                            '<i class="fas fa-eye mr-1"></i> ดู / พิมพ์' +
+                        '</button>';
+                    listEl.appendChild(card);
+                });
+            } catch (err) {
+                listEl.innerHTML = '<div class="text-center py-10 text-red-500 text-sm">เกิดข้อผิดพลาด: ' + escapeHtml(err.message) + '</div>';
+            }
+        }
+
+        function openSavedReceipt(idx) {
+            const rcpt = cachedReceipts[idx];
+            if (!rcpt) return;
+            lastReceipt = rcpt;
+            closeReceiptHistoryModal();
+            showReceiptModal(rcpt);
         }
 
         // ==================== Utilities ====================
