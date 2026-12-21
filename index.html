@@ -100,13 +100,24 @@
                 </div>
                 <div class="flex items-center space-x-1.5 flex-shrink-0">
                     <span id="badge-location" class="text-[11px] bg-blue-900/80 border border-blue-400/50 text-blue-100 px-2 py-1 rounded-full font-semibold">ทุกคลัง</span>
-                    <button type="button" onclick="openProductCheckModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2 py-1 rounded-lg font-bold transition flex items-center" title="ตรวจสอบรายละเอียดสินค้า">
-                        <i class="fas fa-box-open mr-1"></i> ตรวจสอบสินค้า
-                    </button>
-                    <button type="button" onclick="openReceiptHistoryModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2 py-1 rounded-lg font-bold transition flex items-center" title="ดูและพิมพ์ใบเสร็จย้อนหลัง">
-                        <i class="fas fa-receipt mr-1"></i> ใบเสร็จ
-                    </button>
                 </div>
+            </div>
+            <div class="max-w-lg mx-auto px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+                <button type="button" onclick="openProductCheckModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap flex-shrink-0" title="ตรวจสอบรายละเอียดสินค้า">
+                    <i class="fas fa-box-open mr-1"></i> ตรวจสอบสินค้า
+                </button>
+                <button type="button" onclick="openReceiptHistoryModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap flex-shrink-0" title="ดูและพิมพ์ใบเสร็จย้อนหลัง">
+                    <i class="fas fa-receipt mr-1"></i> ใบเสร็จ
+                </button>
+                <button type="button" onclick="openSalesSummaryModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap flex-shrink-0" title="สรุปยอดขายและสินค้าขายดี 10 ลำดับ">
+                    <i class="fas fa-chart-bar mr-1"></i> สรุปยอดขาย
+                </button>
+                <button type="button" onclick="openSalesHandoverModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap flex-shrink-0" title="นำส่งเงินขายประจำวัน">
+                    <i class="fas fa-hand-holding-usd mr-1"></i> นำส่งเงินขาย
+                </button>
+                <button type="button" onclick="openBorrowModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap flex-shrink-0" title="ออกใบยืมสินค้าและรับคืนสินค้า">
+                    <i class="fas fa-file-signature mr-1"></i> ใบยืมสินค้า
+                </button>
             </div>
         </header>
 
@@ -229,7 +240,15 @@
                 <div class="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
                     <div>
                         <label class="block text-xs font-bold text-gray-600 mb-1">ชื่อลูกค้า (ไม่บังคับ)</label>
-                        <input type="text" id="checkout-customer" placeholder="ลูกค้าทั่วไป" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                        <input type="text" id="checkout-customer" placeholder="ชื่อ/หน่วยงาน, เบอร์โทร, ที่อยู่ (เช่น อบต.กุดนาขาม 081-xxx-xxxx ต.กุดนาขาม)" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">ส่วนลด (บาท)</label>
+                        <input type="number" id="checkout-discount" min="0" step="0.01" value="0" oninput="onCheckoutDiscountChange()" placeholder="0.00" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm font-bold text-gray-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                    </div>
+                    <div id="checkout-discount-reason-wrap" class="hidden">
+                        <label class="block text-xs font-bold text-red-600 mb-1">เหตุผลที่ให้ส่วนลด *</label>
+                        <input type="text" id="checkout-discount-reason" placeholder="ระบุเหตุผลที่ให้ส่วนลด (บังคับกรอกเมื่อมีส่วนลด)" class="w-full px-3 py-2 bg-red-50 border border-red-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-400">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-gray-600 mb-1.5">วิธีชำระเงิน</label>
@@ -422,6 +441,225 @@
         </div>
     </div>
 
+    <!-- ==================== Modal สรุปยอดขายประจำวัน + สินค้าขายดี 10 ลำดับ ==================== -->
+    <div id="modal-sales-summary" class="hidden fixed inset-0 bg-black/60 z-40 flex items-end sm:items-center justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="bg-[#1e3a8a] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#3b82f6]">
+                <h3 class="font-bold text-base"><i class="fas fa-chart-bar mr-2"></i>สรุปยอดขายประจำวัน</h3>
+                <button type="button" onclick="closeSalesSummaryModal()" class="text-blue-200 hover:text-white text-xl"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="p-4 bg-white border-b border-gray-200 flex items-center gap-2">
+                <input type="date" id="summary-date-input" onchange="loadSalesSummary()" class="flex-grow px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm font-semibold text-gray-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                <button type="button" onclick="loadSalesSummary()" id="btn-load-summary" class="px-4 py-2 bg-[#1e3a8a] hover:bg-blue-800 text-white rounded-lg font-bold text-sm flex-shrink-0">
+                    ดูยอดขาย
+                </button>
+            </div>
+
+            <div class="p-4 overflow-y-auto flex-grow bg-gray-50 space-y-4 safe-bottom">
+                <div id="summary-loading" class="hidden text-center py-8 text-gray-400 text-sm">
+                    <i class="fas fa-spinner fa-spin mr-1.5"></i> กำลังสรุปข้อมูลยอดขาย...
+                </div>
+
+                <div id="summary-content" class="space-y-4">
+                    <div class="bg-[#1e3a8a] text-white rounded-xl p-4 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-blue-200">ยอดขายรวมวันที่ <span id="sum-display-date">-</span></p>
+                            <p class="text-2xl font-bold mt-0.5">฿<span id="sum-total-sales">0.00</span></p>
+                        </div>
+                        <span class="text-xs bg-white/15 border border-blue-300/40 px-2.5 py-1 rounded-full font-semibold"><span id="sum-receipt-count">0</span> บิล</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="bg-white rounded-xl border border-gray-200 p-3 text-center shadow-sm">
+                            <p class="text-[11px] font-semibold text-gray-500">เงินสด</p>
+                            <p class="text-sm font-bold text-green-700 mt-0.5">฿<span id="sum-cash">0.00</span></p>
+                        </div>
+                        <div class="bg-white rounded-xl border border-gray-200 p-3 text-center shadow-sm">
+                            <p class="text-[11px] font-semibold text-gray-500">เงินโอน</p>
+                            <p class="text-sm font-bold text-blue-700 mt-0.5">฿<span id="sum-transfer">0.00</span></p>
+                        </div>
+                        <div class="bg-white rounded-xl border border-gray-200 p-3 text-center shadow-sm">
+                            <p class="text-[11px] font-semibold text-gray-500">ใบส่งของ</p>
+                            <p class="text-sm font-bold text-amber-700 mt-0.5">฿<span id="sum-delivery">0.00</span></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+                        <div class="px-4 py-2.5 bg-blue-50 border-b border-blue-100">
+                            <h4 class="text-xs font-bold text-[#1e3a8a]"><i class="fas fa-trophy text-amber-500 mr-1.5"></i>จัดอันดับสินค้าขายดี 10 ลำดับ</h4>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs">
+                                <thead class="bg-gray-50 text-gray-600 border-b border-gray-200">
+                                    <tr>
+                                        <th class="py-2 px-2 text-center w-12">ลำดับ</th>
+                                        <th class="py-2 px-2 text-left">ชื่อสินค้า</th>
+                                        <th class="py-2 px-2 text-center w-16">จำนวน</th>
+                                        <th class="py-2 px-3 text-right w-24">ยอดเงิน</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sum-top-products-body" class="divide-y divide-gray-100">
+                                    <tr><td colspan="4" class="py-6 text-center text-gray-400">ไม่มีข้อมูลการขายในวันที่เลือก</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Modal นำส่งเงินขายประจำวัน ==================== -->
+    <div id="modal-sales-handover" class="hidden fixed inset-0 bg-black/60 z-40 flex items-end sm:items-center justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="bg-[#1e3a8a] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#3b82f6]">
+                <h3 class="font-bold text-base"><i class="fas fa-hand-holding-usd mr-2"></i>นำส่งเงินขายประจำวัน</h3>
+                <button type="button" onclick="closeSalesHandoverModal()" class="text-blue-200 hover:text-white text-xl"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="p-4 bg-white border-b border-gray-200 flex items-center gap-2">
+                <input type="date" id="handover-date-input" onchange="loadSalesHandover()" class="flex-grow px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm font-semibold text-gray-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                <button type="button" onclick="loadSalesHandover()" id="btn-load-handover" class="px-4 py-2 bg-[#1e3a8a] hover:bg-blue-800 text-white rounded-lg font-bold text-sm flex-shrink-0">
+                    โหลดข้อมูล
+                </button>
+            </div>
+
+            <div class="p-4 overflow-y-auto flex-grow bg-gray-50 space-y-3">
+                <div id="handover-loading" class="hidden text-center py-8 text-gray-400 text-sm">
+                    <i class="fas fa-spinner fa-spin mr-1.5"></i> กำลังดึงข้อมูลนำส่งเงินขาย...
+                </div>
+
+                <div id="handover-content" class="space-y-3">
+                    <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm space-y-2 text-xs">
+                        <div class="flex justify-between items-center pb-2 border-b border-dashed border-gray-200">
+                            <span class="font-bold text-[#1e3a8a] text-sm">สรุปยอดนำส่ง (<span id="ho-display-date">-</span>)</span>
+                            <span class="bg-blue-50 text-[#1e3a8a] px-2 py-0.5 rounded font-bold"><span id="ho-receipt-count">0</span> บิล</span>
+                        </div>
+                        <div class="flex justify-between"><span>ยอดขายรวมสุทธิ</span><span class="font-bold text-green-700 text-sm">฿<span id="ho-total-sales">0.00</span></span></div>
+                        <div class="flex justify-between"><span>ส่วนลดรวม</span><span class="font-semibold text-gray-700">฿<span id="ho-discount">0.00</span></span></div>
+                        <div class="flex justify-between"><span>เงินสด (ตามระบบ)</span><span class="font-bold text-green-700">฿<span id="ho-cash">0.00</span></span></div>
+                        <div class="flex justify-between"><span>เงินโอน</span><span class="font-bold text-blue-700">฿<span id="ho-transfer">0.00</span></span></div>
+                        <div class="flex justify-between"><span>ใบส่งของ</span><span class="font-bold text-amber-700">฿<span id="ho-delivery">0.00</span></span></div>
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm space-y-2.5">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">ผู้นำส่งเงิน</label>
+                            <input type="text" id="ho-sender-name" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-600 mb-1">เงินสดนำส่งจริง (บาท)</label>
+                                <input type="number" id="ho-actual-cash" step="0.01" oninput="updateHandoverDiff()" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm font-bold text-gray-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-600 mb-1">ผลต่าง (เกิน/ขาด)</label>
+                                <div id="ho-diff-box" class="w-full px-3 py-2 bg-gray-100 border border-gray-200 rounded-lg text-sm font-bold text-gray-700 text-right">฿0.00</div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">หมายเหตุ (ไม่บังคับ)</label>
+                            <input type="text" id="ho-note" placeholder="เช่น นำส่งเรียบร้อยครบถ้วน" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+                        <div class="px-4 py-2 bg-blue-50 border-b border-blue-100">
+                            <h4 class="text-xs font-bold text-[#1e3a8a]">รายการใบเสร็จในวันนี้</h4>
+                        </div>
+                        <div id="ho-receipts-list" class="divide-y divide-gray-100 max-h-56 overflow-y-auto text-xs">
+                            <div class="py-6 text-center text-gray-400">ไม่มีรายการขายในวันที่เลือก</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 bg-white border-t border-gray-200 grid grid-cols-2 gap-2 safe-bottom">
+                <button type="button" onclick="downloadHandoverPdf()" id="btn-handover-pdf" class="py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-xs shadow-sm transition">
+                    <i class="fas fa-file-pdf mr-1"></i> ดาวน์โหลด PDF นำส่ง
+                </button>
+                <button type="button" onclick="copyHandoverText()" class="py-2.5 bg-[#1e3a8a] hover:bg-blue-800 text-white rounded-xl font-bold text-xs shadow-sm transition">
+                    <i class="fas fa-copy mr-1"></i> คัดลอกสรุป
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Modal ใบยืมสินค้า (ตรงกับระบบ POS เดิม - ชีท Borrow) ==================== -->
+    <div id="modal-borrow" class="hidden fixed inset-0 bg-black/60 z-40 flex items-end sm:items-center justify-center backdrop-blur-sm">
+        <div class="bg-white w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="bg-[#1e3a8a] text-white px-5 py-4 flex items-center justify-between border-b-4 border-[#3b82f6]">
+                <h3 class="font-bold text-base"><i class="fas fa-file-signature mr-2"></i>ใบยืมสินค้า</h3>
+                <button type="button" onclick="closeBorrowModal()" class="text-blue-200 hover:text-white text-xl"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="bg-white border-b border-gray-200 px-4 pt-2 flex gap-2">
+                <button type="button" id="borrow-tab-create" onclick="switchBorrowTab('create')" class="flex-1 py-2 text-xs font-bold border-b-2 border-[#1e3a8a] text-[#1e3a8a] transition">
+                    <i class="fas fa-plus-circle mr-1"></i> สร้างใบยืม
+                </button>
+                <button type="button" id="borrow-tab-history" onclick="switchBorrowTab('history')" class="flex-1 py-2 text-xs font-bold border-b-2 border-transparent text-gray-500 transition">
+                    <i class="fas fa-history mr-1"></i> ประวัติ / รับคืน
+                </button>
+            </div>
+
+            <!-- แท็บสร้างใบยืมใหม่ -->
+            <div id="borrow-panel-create" class="p-4 overflow-y-auto flex-grow bg-gray-50 space-y-3 safe-bottom">
+                <div class="bg-white rounded-xl border border-gray-200 p-3.5 shadow-sm space-y-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">ชื่อผู้ยืม *</label>
+                        <input type="text" id="borrow-name" placeholder="ระบุชื่อ-สกุล หรือหน่วยงาน" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">เบอร์โทร / ติดต่อ</label>
+                            <input type="text" id="borrow-phone" placeholder="08x-xxx-xxxx" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">วันที่กำหนดคืน</label>
+                            <input type="date" id="borrow-due-date" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">หมายเหตุ (ไม่บังคับ)</label>
+                        <input type="text" id="borrow-note" placeholder="เช่น นำไปจัดแสดงงาน" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 p-3.5 shadow-sm space-y-2.5">
+                    <button type="button" onclick="startBorrowScan()" class="w-full py-2.5 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-xl font-bold text-xs shadow-sm flex items-center justify-center transition">
+                        <i class="fas fa-qrcode text-base mr-2"></i> สแกนบาร์โค้ดเพิ่มสินค้า
+                    </button>
+                    <div class="flex space-x-2">
+                        <input type="text" id="borrow-search-input" onkeypress="if(event.key==='Enter'){searchProductForBorrow();}" placeholder="พิมพ์รหัส หรือชื่อสินค้า..." class="flex-grow px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3b82f6]">
+                        <button type="button" onclick="searchProductForBorrow()" id="btn-borrow-search" class="px-3.5 py-2 bg-[#1e3a8a] hover:bg-blue-800 text-white rounded-lg font-bold text-xs flex-shrink-0">เพิ่ม</button>
+                    </div>
+                    <div id="borrow-search-results" class="hidden divide-y divide-gray-100 border border-blue-100 rounded-lg overflow-hidden max-h-40 overflow-y-auto"></div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-gray-200 p-3.5 shadow-sm space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-[#1e3a8a]">รายการสินค้าที่จะยืม (<span id="borrow-item-count">0</span> ชิ้น)</span>
+                        <span class="text-xs font-bold text-green-700">มูลค่ารวม ฿<span id="borrow-total-value">0.00</span></span>
+                    </div>
+                    <div id="borrow-cart-list" class="space-y-2 text-xs">
+                        <div class="py-4 text-center text-gray-400">ยังไม่มีรายการสินค้า</div>
+                    </div>
+                    <button type="button" onclick="submitBorrowForm()" id="btn-submit-borrow" class="w-full py-3 bg-[#1e3a8a] hover:bg-blue-800 text-white rounded-xl font-bold text-sm shadow transition mt-1">
+                        <i class="fas fa-save mr-1.5"></i> บันทึกใบยืมสินค้า
+                    </button>
+                </div>
+            </div>
+
+            <!-- แท็บประวัติใบยืม / กดรับคืนสินค้า / ดาวน์โหลด PDF -->
+            <div id="borrow-panel-history" class="hidden p-4 overflow-y-auto flex-grow bg-gray-50 space-y-2.5 safe-bottom">
+                <div id="borrow-history-list" class="space-y-2.5 text-xs">
+                    <div class="py-8 text-center text-gray-400">กำลังโหลดประวัติใบยืม...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== พื้นที่สำหรับสั่งพิมพ์ใบเสร็จ (เครื่องพิมพ์ใบเสร็จ 80mm / A4) ==================== -->
     <div id="print-receipt-area"></div>
 
@@ -472,7 +710,12 @@
                 const profile = await liff.getProfile();
                 document.getElementById('loading-status').innerText = 'กำลังตรวจสอบสิทธิ์พนักงาน...';
 
-                const staffRes = await callGasApi({ action: 'checkStaff', userId: profile.userId });
+                // ยิงตรวจสอบสิทธิ์พนักงาน + โหลดรายชื่อคลังพร้อมกัน (ลดเวลารอหน้าโหลดเริ่มต้นเกือบครึ่ง)
+                const [staffRes, locRes] = await Promise.all([
+                    callGasApi({ action: 'checkStaff', userId: profile.userId }),
+                    callGasApi({ action: 'getLocations' }).catch(() => ({ ok: false, locations: [] }))
+                ]);
+
                 if (!staffRes.ok || !staffRes.authorized) {
                     showBlockedScreen(
                         'รอการอนุมัติสิทธิ์พนักงาน',
@@ -498,7 +741,7 @@
                     document.getElementById('staff-avatar-fallback').classList.add('hidden');
                 }
 
-                await loadLocations();
+                applyLocationsToSelect(locRes);
 
                 document.getElementById('screen-loading').classList.add('hidden');
                 document.getElementById('screen-app').classList.remove('hidden');
@@ -546,23 +789,44 @@
             copyToClipboard(uid, 'คัดลอก LINE User ID แล้ว');
         }
 
+        const productQueryCache = new Map();
+        const PRODUCT_CACHE_TTL_MS = 30000;
+
+        async function fetchProductCached(query) {
+            const key = String(query || '').trim().toLowerCase();
+            const now = Date.now();
+            const hit = productQueryCache.get(key);
+            if (hit && (now - hit.ts) < PRODUCT_CACHE_TTL_MS) {
+                return hit.res;
+            }
+            const res = await fetchProductCached(query);
+            if (res && res.ok) {
+                productQueryCache.set(key, { ts: now, res: res });
+            }
+            return res;
+        }
+
+        function applyLocationsToSelect(res) {
+            const select = document.getElementById('active-location');
+            select.innerHTML = '<option value="">-- เลือกตามสินค้าแต่ละรายการ --</option>';
+            if (res && res.ok && Array.isArray(res.locations)) {
+                res.locations.forEach(loc => {
+                    const opt = document.createElement('option');
+                    opt.value = loc;
+                    opt.textContent = loc;
+                    select.appendChild(opt);
+                });
+            }
+            if (staffProfile && staffProfile.defaultLocation) {
+                select.value = staffProfile.defaultLocation;
+            }
+            onActiveLocationChange();
+        }
+
         async function loadLocations() {
             try {
                 const res = await callGasApi({ action: 'getLocations' });
-                const select = document.getElementById('active-location');
-                select.innerHTML = '<option value="">-- เลือกตามสินค้าแต่ละรายการ --</option>';
-                if (res.ok && Array.isArray(res.locations)) {
-                    res.locations.forEach(loc => {
-                        const opt = document.createElement('option');
-                        opt.value = loc;
-                        opt.textContent = loc;
-                        select.appendChild(opt);
-                    });
-                }
-                if (staffProfile && staffProfile.defaultLocation) {
-                    select.value = staffProfile.defaultLocation;
-                }
-                onActiveLocationChange();
+                applyLocationsToSelect(res);
             } catch (e) {
                 console.warn('loadLocations failed:', e);
             }
@@ -612,7 +876,7 @@
             btn.disabled = true;
 
             try {
-                const res = await callGasApi({ action: 'getProduct', query: query });
+                const res = await fetchProductCached(query);
                 if (!res.ok) {
                     showToast(res.error || 'ไม่พบสินค้า');
                     return;
@@ -826,7 +1090,23 @@
                 wrap.appendChild(el);
             });
 
-            document.getElementById('cart-modal-total').innerText = formatMoney(grandTotal);
+            const discount = Math.max(0, parseFloat(document.getElementById('checkout-discount').value) || 0);
+            const netTotal = Math.max(0, grandTotal - discount);
+            document.getElementById('cart-modal-total').innerText = formatMoney(netTotal);
+        }
+
+        function onCheckoutDiscountChange() {
+            const discount = Math.max(0, parseFloat(document.getElementById('checkout-discount').value) || 0);
+            const reasonWrap = document.getElementById('checkout-discount-reason-wrap');
+            if (discount > 0) {
+                reasonWrap.classList.remove('hidden');
+            } else {
+                reasonWrap.classList.add('hidden');
+                document.getElementById('checkout-discount-reason').value = '';
+            }
+            const subtotal = cart.reduce((sum, i) => sum + (i.qty * i.price), 0);
+            const netTotal = Math.max(0, subtotal - discount);
+            document.getElementById('cart-modal-total').innerText = formatMoney(netTotal);
         }
 
         function changeCartItemQty(idx, delta) {
@@ -881,12 +1161,33 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> กำลังตัดสต็อกและออกใบเสร็จ...';
             btn.disabled = true;
 
+            const subtotal = cart.reduce((sum, i) => sum + (i.qty * i.price), 0);
+            const discountAmount = Math.max(0, parseFloat(document.getElementById('checkout-discount').value) || 0);
+            const discountReason = document.getElementById('checkout-discount-reason').value.trim();
+
+            if (discountAmount > subtotal) {
+                showToast('ส่วนลดต้องไม่เกินยอดรวมสินค้า (฿' + formatMoney(subtotal) + ')');
+                btn.innerHTML = origHtml;
+                btn.disabled = false;
+                return;
+            }
+            if (discountAmount > 0 && !discountReason) {
+                showToast('กรุณาระบุเหตุผลที่ให้ส่วนลดก่อนยืนยันการขาย');
+                document.getElementById('checkout-discount-reason-wrap').classList.remove('hidden');
+                document.getElementById('checkout-discount-reason').focus();
+                btn.innerHTML = origHtml;
+                btn.disabled = false;
+                return;
+            }
+
             try {
                 const payload = {
                     action: 'checkout',
                     userId: staffProfile.userId,
                     paymentMethod: selectedPayment,
                     customerName: document.getElementById('checkout-customer').value.trim() || 'ลูกค้าทั่วไป',
+                    discountAmount: discountAmount,
+                    discountReason: discountReason,
                     items: cart.map(c => ({
                         id: c.id,
                         qty: c.qty,
@@ -901,10 +1202,11 @@
                     return;
                 }
 
+                productQueryCache.clear();
                 lastReceipt = res.receipt;
                 closeCartModal();
                 showReceiptModal(lastReceipt);
-                await autoNotifyLineAfterCheckout(lastReceipt);
+                autoNotifyLineAfterCheckout(lastReceipt);
             } catch (err) {
                 showToast('เกิดข้อผิดพลาด: ' + err.message);
             } finally {
@@ -1127,6 +1429,9 @@
             currentProduct = null;
             lastReceipt = null;
             document.getElementById('checkout-customer').value = '';
+            document.getElementById('checkout-discount').value = '0';
+            document.getElementById('checkout-discount-reason').value = '';
+            document.getElementById('checkout-discount-reason-wrap').classList.add('hidden');
             selectPayment('เงินสด');
             updateCartBar();
             document.getElementById('product-card').classList.add('hidden');
@@ -1251,7 +1556,7 @@
             btn.disabled = true;
 
             try {
-                const res = await callGasApi({ action: 'getProduct', query: query });
+                const res = await fetchProductCached(query);
                 if (!res.ok) {
                     showToast(res.error || 'ไม่พบสินค้าที่ค้นหา');
                     return;
@@ -1489,6 +1794,497 @@
             lastReceipt = rcpt;
             closeReceiptHistoryModal();
             showReceiptModal(rcpt);
+        }
+
+        // ==================== สรุปยอดขายประจำวัน & นำส่งเงินขาย ====================
+        let currentHandoverData = null;
+
+        function getTodayIsoLocal() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return y + '-' + m + '-' + d;
+        }
+
+        function openSalesSummaryModal() {
+            const input = document.getElementById('summary-date-input');
+            if (!input.value) input.value = getTodayIsoLocal();
+            document.getElementById('modal-sales-summary').classList.remove('hidden');
+            loadSalesSummary();
+        }
+
+        function closeSalesSummaryModal() {
+            document.getElementById('modal-sales-summary').classList.add('hidden');
+        }
+
+        async function loadSalesSummary() {
+            const dateVal = document.getElementById('summary-date-input').value || getTodayIsoLocal();
+            const loading = document.getElementById('summary-loading');
+            const content = document.getElementById('summary-content');
+            loading.classList.remove('hidden');
+            content.classList.add('hidden');
+
+            try {
+                const res = await callGasApi({ action: 'getSalesSummary', date: dateVal });
+                if (!res.ok) {
+                    showToast(res.error || 'ดึงข้อมูลสรุปยอดขายไม่สำเร็จ');
+                    return;
+                }
+
+                document.getElementById('sum-display-date').innerText = res.displayDate || dateVal;
+                document.getElementById('sum-total-sales').innerText = formatMoney(res.totalSales);
+                document.getElementById('sum-receipt-count').innerText = res.receiptCount || 0;
+                document.getElementById('sum-cash').innerText = formatMoney(res.cashTotal);
+                document.getElementById('sum-transfer').innerText = formatMoney(res.transferTotal);
+                document.getElementById('sum-delivery').innerText = formatMoney(res.deliveryNoteTotal);
+
+                const tbody = document.getElementById('sum-top-products-body');
+                const tops = Array.isArray(res.topProducts) ? res.topProducts : [];
+                if (tops.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-gray-400">ไม่มีข้อมูลการขายในวันที่เลือก</td></tr>';
+                } else {
+                    tbody.innerHTML = tops.map(p =>
+                        '<tr>' +
+                            '<td class="py-2 px-2 text-center font-bold ' + (p.rank <= 3 ? 'text-amber-600' : 'text-gray-600') + '">' + p.rank + '</td>' +
+                            '<td class="py-2 px-2 text-gray-800 font-semibold">' + escapeHtml(p.name) + '</td>' +
+                            '<td class="py-2 px-2 text-center font-bold text-[#1e3a8a]">' + p.qty + '</td>' +
+                            '<td class="py-2 px-3 text-right font-bold text-green-700">฿' + formatMoney(p.amount) + '</td>' +
+                        '</tr>'
+                    ).join('');
+                }
+            } catch (err) {
+                showToast('เกิดข้อผิดพลาด: ' + err.message);
+            } finally {
+                loading.classList.add('hidden');
+                content.classList.remove('hidden');
+            }
+        }
+
+        function openSalesHandoverModal() {
+            const input = document.getElementById('handover-date-input');
+            if (!input.value) input.value = getTodayIsoLocal();
+            const senderEl = document.getElementById('ho-sender-name');
+            if (!senderEl.value && staffProfile) senderEl.value = staffProfile.name || '';
+            document.getElementById('modal-sales-handover').classList.remove('hidden');
+            loadSalesHandover();
+        }
+
+        function closeSalesHandoverModal() {
+            document.getElementById('modal-sales-handover').classList.add('hidden');
+        }
+
+        async function loadSalesHandover() {
+            const dateVal = document.getElementById('handover-date-input').value || getTodayIsoLocal();
+            const loading = document.getElementById('handover-loading');
+            const content = document.getElementById('handover-content');
+            loading.classList.remove('hidden');
+            content.classList.add('hidden');
+
+            try {
+                const res = await callGasApi({ action: 'getSalesSummary', date: dateVal });
+                if (!res.ok) {
+                    showToast(res.error || 'ดึงข้อมูลนำส่งเงินขายไม่สำเร็จ');
+                    return;
+                }
+                currentHandoverData = res;
+                document.getElementById('ho-display-date').innerText = res.displayDate || dateVal;
+                document.getElementById('ho-receipt-count').innerText = res.receiptCount || 0;
+                document.getElementById('ho-total-sales').innerText = formatMoney(res.totalSales);
+                document.getElementById('ho-discount').innerText = formatMoney(res.totalDiscount);
+                document.getElementById('ho-cash').innerText = formatMoney(res.cashTotal);
+                document.getElementById('ho-transfer').innerText = formatMoney(res.transferTotal);
+                document.getElementById('ho-delivery').innerText = formatMoney(res.deliveryNoteTotal);
+                document.getElementById('ho-actual-cash').value = (Number(res.cashTotal) || 0).toFixed(2);
+                updateHandoverDiff();
+
+                const listEl = document.getElementById('ho-receipts-list');
+                const receipts = Array.isArray(res.receipts) ? res.receipts : [];
+                if (receipts.length === 0) {
+                    listEl.innerHTML = '<div class="py-6 text-center text-gray-400">ไม่มีรายการขายในวันที่เลือก</div>';
+                } else {
+                    listEl.innerHTML = receipts.map(r =>
+                        '<div class="px-4 py-2.5 flex items-center justify-between gap-2">' +
+                            '<div class="min-w-0">' +
+                                '<p class="font-mono font-bold text-[#1e3a8a]">' + escapeHtml(r.receiptNo) + '</p>' +
+                                '<p class="text-[11px] text-gray-500 truncate">' + escapeHtml(r.customer || 'ลูกค้าทั่วไป') + ' • ' + escapeHtml(r.method || 'เงินสด') + '</p>' +
+                            '</div>' +
+                            '<span class="font-bold text-green-700 flex-shrink-0">฿' + formatMoney(r.netTotal) + '</span>' +
+                        '</div>'
+                    ).join('');
+                }
+            } catch (err) {
+                showToast('เกิดข้อผิดพลาด: ' + err.message);
+            } finally {
+                loading.classList.add('hidden');
+                content.classList.remove('hidden');
+            }
+        }
+
+        function updateHandoverDiff() {
+            const expected = currentHandoverData ? (Number(currentHandoverData.cashTotal) || 0) : 0;
+            const actual = parseFloat(document.getElementById('ho-actual-cash').value) || 0;
+            const diff = actual - expected;
+            const box = document.getElementById('ho-diff-box');
+            box.innerText = (diff >= 0 ? '฿' : '-฿') + formatMoney(Math.abs(diff));
+            if (Math.abs(diff) < 0.005) {
+                box.className = 'w-full px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-sm font-bold text-green-700 text-right';
+            } else if (diff < 0) {
+                box.className = 'w-full px-3 py-2 bg-red-50 border border-red-200 rounded-lg text-sm font-bold text-red-700 text-right';
+            } else {
+                box.className = 'w-full px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-sm font-bold text-amber-700 text-right';
+            }
+        }
+
+        async function downloadHandoverPdf() {
+            if (!currentHandoverData) {
+                showToast('กรุณาโหลดข้อมูลนำส่งเงินขายก่อน');
+                return;
+            }
+            const btn = document.getElementById('btn-handover-pdf');
+            const origHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> กำลังสร้าง PDF...';
+            btn.disabled = true;
+
+            try {
+                const res = await callGasApi({
+                    action: 'generateHandoverPdf',
+                    date: currentHandoverData.date,
+                    senderName: document.getElementById('ho-sender-name').value.trim() || (staffProfile ? staffProfile.name : '-'),
+                    actualCash: document.getElementById('ho-actual-cash').value,
+                    note: document.getElementById('ho-note').value.trim()
+                });
+                if (!res.ok || !res.pdfBase64) {
+                    showToast(res.error || 'สร้างไฟล์ PDF นำส่งเงินขายไม่สำเร็จ');
+                    return;
+                }
+                downloadPdfFromBase64(res.pdfBase64, res.fileName || ('นำส่งเงินขาย_' + currentHandoverData.date + '.pdf'));
+            } catch (err) {
+                showToast('ดาวน์โหลด PDF ผิดพลาด: ' + err.message);
+            } finally {
+                btn.innerHTML = origHtml;
+                btn.disabled = false;
+            }
+        }
+
+        function copyHandoverText() {
+            if (!currentHandoverData) {
+                showToast('กรุณาโหลดข้อมูลนำส่งเงินขายก่อน');
+                return;
+            }
+            const d = currentHandoverData;
+            const sender = document.getElementById('ho-sender-name').value.trim() || (staffProfile ? staffProfile.name : '-');
+            const actualCash = parseFloat(document.getElementById('ho-actual-cash').value) || 0;
+            const diff = actualCash - (Number(d.cashTotal) || 0);
+            const note = document.getElementById('ho-note').value.trim();
+
+            const lines = [
+                'ใบนำส่งเงินขายประจำวัน - ' + CONFIG.SHOP_NAME,
+                'วันที่: ' + (d.displayDate || d.date) + ' (' + (d.receiptCount || 0) + ' บิล)',
+                'ผู้นำส่ง: ' + sender,
+                '------------------------------',
+                'ยอดขายรวมสุทธิ: ฿' + formatMoney(d.totalSales),
+                'เงินสด (ตามระบบ): ฿' + formatMoney(d.cashTotal),
+                'เงินโอน: ฿' + formatMoney(d.transferTotal),
+                'ใบส่งของ: ฿' + formatMoney(d.deliveryNoteTotal),
+                'เงินสดนำส่งจริง: ฿' + formatMoney(actualCash),
+                'ผลต่าง: ' + (diff >= 0 ? '฿' : '-฿') + formatMoney(Math.abs(diff))
+            ];
+            if (note) lines.push('หมายเหตุ: ' + note);
+            copyToClipboard(lines.join('\n'), 'คัดลอกสรุปนำส่งเงินขายแล้ว');
+        }
+
+        // ==================== ระบบใบยืมสินค้า (ตรงกับระบบ POS เดิม - ชีท Borrow) ====================
+        let borrowCart = [];
+        let cachedBorrows = [];
+
+        function openBorrowModal() {
+            document.getElementById('modal-borrow').classList.remove('hidden');
+            switchBorrowTab('create');
+        }
+
+        function closeBorrowModal() {
+            document.getElementById('modal-borrow').classList.add('hidden');
+        }
+
+        function switchBorrowTab(tab) {
+            const createPanel = document.getElementById('borrow-panel-create');
+            const historyPanel = document.getElementById('borrow-panel-history');
+            const createBtn = document.getElementById('borrow-tab-create');
+            const historyBtn = document.getElementById('borrow-tab-history');
+
+            if (tab === 'history') {
+                createPanel.classList.add('hidden');
+                historyPanel.classList.remove('hidden');
+                historyBtn.className = 'flex-1 py-2 text-xs font-bold border-b-2 border-[#1e3a8a] text-[#1e3a8a] transition';
+                createBtn.className = 'flex-1 py-2 text-xs font-bold border-b-2 border-transparent text-gray-500 transition';
+                loadBorrowHistory();
+            } else {
+                historyPanel.classList.add('hidden');
+                createPanel.classList.remove('hidden');
+                createBtn.className = 'flex-1 py-2 text-xs font-bold border-b-2 border-[#1e3a8a] text-[#1e3a8a] transition';
+                historyBtn.className = 'flex-1 py-2 text-xs font-bold border-b-2 border-transparent text-gray-500 transition';
+            }
+        }
+
+        async function startBorrowScan() {
+            if (!liff.isInClient()) {
+                showToast('กรุณาเปิดผ่านแอป LINE บนมือถือเพื่อใช้กล้องสแกน');
+                document.getElementById('borrow-search-input').focus();
+                return;
+            }
+            try {
+                if (typeof liff.scanCodeV2 !== 'function') {
+                    showToast('อุปกรณ์นี้ไม่รองรับการสแกน กรุณาพิมพ์รหัสสินค้าแทน');
+                    return;
+                }
+                const result = await liff.scanCodeV2();
+                if (result && result.value) {
+                    document.getElementById('borrow-search-input').value = result.value;
+                    await searchProductForBorrow(result.value);
+                }
+            } catch (err) {
+                if (err && err.code === 'USER_CANCEL') return;
+                showToast('ไม่สามารถเปิดกล้องสแกนได้');
+            }
+        }
+
+        async function searchProductForBorrow(overrideQuery) {
+            const input = document.getElementById('borrow-search-input');
+            const query = (overrideQuery !== undefined ? overrideQuery : input.value).trim();
+            if (!query) {
+                showToast('กรุณาสแกนบาร์โค้ดหรือพิมพ์รหัส/ชื่อสินค้า');
+                return;
+            }
+
+            const btn = document.getElementById('btn-borrow-search');
+            const origText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            btn.disabled = true;
+
+            try {
+                const res = await fetchProductCached(query);
+                if (!res.ok) {
+                    showToast(res.error || 'ไม่พบสินค้า');
+                    return;
+                }
+                const items = Array.isArray(res.items) ? res.items : (res.product ? [res.product] : []);
+                const box = document.getElementById('borrow-search-results');
+                if (items.length === 1) {
+                    box.classList.add('hidden');
+                    addItemToBorrowCart(items[0]);
+                    input.value = '';
+                } else if (items.length > 1) {
+                    box.innerHTML = '';
+                    items.forEach(item => {
+                        const row = document.createElement('button');
+                        row.type = 'button';
+                        row.className = 'w-full px-3 py-2 text-left hover:bg-blue-50 flex items-center justify-between text-xs transition';
+                        row.onclick = () => {
+                            addItemToBorrowCart(item);
+                            box.classList.add('hidden');
+                            input.value = '';
+                        };
+                        row.innerHTML =
+                            '<div class="min-w-0">' +
+                                '<span class="font-mono font-bold text-[#1e3a8a] mr-1">' + escapeHtml(item.id) + '</span>' +
+                                '<span class="font-semibold text-gray-800">' + escapeHtml(item.name) + '</span>' +
+                            '</div>' +
+                            '<span class="font-bold text-green-700 flex-shrink-0 ml-2">฿' + formatMoney(item.price) + '</span>';
+                        box.appendChild(row);
+                    });
+                    box.classList.remove('hidden');
+                }
+            } catch (err) {
+                showToast('ค้นหาสินค้าไม่สำเร็จ: ' + err.message);
+            } finally {
+                btn.innerHTML = origText;
+                btn.disabled = false;
+            }
+        }
+
+        function addItemToBorrowCart(prod) {
+            const existing = borrowCart.find(c => c.id === prod.id);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                borrowCart.push({
+                    id: prod.id,
+                    name: prod.name,
+                    qty: 1,
+                    price: Number(prod.price) || 0
+                });
+            }
+            renderBorrowCart();
+            showToast('เพิ่ม "' + prod.name + '" ในใบยืมแล้ว');
+        }
+
+        function changeBorrowQty(idx, delta) {
+            if (!borrowCart[idx]) return;
+            borrowCart[idx].qty += delta;
+            if (borrowCart[idx].qty <= 0) borrowCart.splice(idx, 1);
+            renderBorrowCart();
+        }
+
+        function removeBorrowItem(idx) {
+            borrowCart.splice(idx, 1);
+            renderBorrowCart();
+        }
+
+        function renderBorrowCart() {
+            const wrap = document.getElementById('borrow-cart-list');
+            const totalQty = borrowCart.reduce((s, i) => s + i.qty, 0);
+            const totalVal = borrowCart.reduce((s, i) => s + (i.qty * i.price), 0);
+            document.getElementById('borrow-item-count').innerText = totalQty;
+            document.getElementById('borrow-total-value').innerText = formatMoney(totalVal);
+
+            if (borrowCart.length === 0) {
+                wrap.innerHTML = '<div class="py-4 text-center text-gray-400">ยังไม่มีรายการสินค้า</div>';
+                return;
+            }
+
+            wrap.innerHTML = borrowCart.map((item, idx) =>
+                '<div class="flex items-center justify-between bg-gray-50 rounded-lg border border-gray-200 p-2 gap-2">' +
+                    '<div class="min-w-0 flex-grow">' +
+                        '<p class="font-bold text-gray-800 truncate">' + escapeHtml(item.name) + '</p>' +
+                        '<p class="text-[11px] text-gray-500 font-mono">' + escapeHtml(item.id) + ' • ฿' + formatMoney(item.price) + '</p>' +
+                    '</div>' +
+                    '<div class="flex items-center space-x-1 flex-shrink-0">' +
+                        '<button type="button" onclick="changeBorrowQty(' + idx + ', -1)" class="w-6 h-6 rounded bg-white border border-gray-300 font-bold">-</button>' +
+                        '<span class="w-6 text-center font-bold">' + item.qty + '</span>' +
+                        '<button type="button" onclick="changeBorrowQty(' + idx + ', 1)" class="w-6 h-6 rounded bg-white border border-gray-300 font-bold">+</button>' +
+                        '<button type="button" onclick="removeBorrowItem(' + idx + ')" class="w-6 h-6 rounded bg-red-50 text-red-500 border border-red-200 ml-1"><i class="fas fa-trash-alt text-[10px]"></i></button>' +
+                    '</div>' +
+                '</div>'
+            ).join('');
+        }
+
+        async function submitBorrowForm() {
+            if (!staffProfile) return;
+            const borrowerName = document.getElementById('borrow-name').value.trim();
+            if (!borrowerName) {
+                showToast('กรุณาระบุชื่อผู้ยืม');
+                document.getElementById('borrow-name').focus();
+                return;
+            }
+            if (borrowCart.length === 0) {
+                showToast('กรุณาเพิ่มรายการสินค้าที่จะยืม');
+                return;
+            }
+
+            const btn = document.getElementById('btn-submit-borrow');
+            const origHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1.5"></i> กำลังบันทึกใบยืม...';
+            btn.disabled = true;
+
+            try {
+                const res = await callGasApi({
+                    action: 'submitBorrowOrder',
+                    userId: staffProfile.userId,
+                    borrowerName: borrowerName,
+                    borrowerPhone: document.getElementById('borrow-phone').value.trim() || '-',
+                    dueDate: document.getElementById('borrow-due-date').value || '-',
+                    note: document.getElementById('borrow-note').value.trim(),
+                    items: borrowCart
+                });
+                if (!res.ok) {
+                    showToast(res.error || 'บันทึกใบยืมไม่สำเร็จ');
+                    return;
+                }
+
+                borrowCart = [];
+                renderBorrowCart();
+                document.getElementById('borrow-name').value = '';
+                document.getElementById('borrow-phone').value = '';
+                document.getElementById('borrow-due-date').value = '';
+                document.getElementById('borrow-note').value = '';
+                showToast('บันทึกใบยืม ' + res.borrow.borrowNo + ' สำเร็จ');
+                switchBorrowTab('history');
+            } catch (err) {
+                showToast('เกิดข้อผิดพลาด: ' + err.message);
+            } finally {
+                btn.innerHTML = origHtml;
+                btn.disabled = false;
+            }
+        }
+
+        async function loadBorrowHistory() {
+            const listEl = document.getElementById('borrow-history-list');
+            listEl.innerHTML = '<div class="py-8 text-center text-gray-400"><i class="fas fa-spinner fa-spin mr-1.5"></i> กำลังโหลดประวัติใบยืม...</div>';
+
+            try {
+                const res = await callGasApi({ action: 'getBorrowHistory' });
+                if (!res.ok) {
+                    listEl.innerHTML = '<div class="py-8 text-center text-red-500">' + escapeHtml(res.error || 'โหลดข้อมูลไม่สำเร็จ') + '</div>';
+                    return;
+                }
+                cachedBorrows = res.borrows || [];
+                if (cachedBorrows.length === 0) {
+                    listEl.innerHTML = '<div class="py-8 text-center text-gray-400">ยังไม่มีรายการใบยืมสินค้า</div>';
+                    return;
+                }
+
+                listEl.innerHTML = cachedBorrows.map((b, idx) => {
+                    const isReturned = b.status === 'คืนแล้ว';
+                    const statusBadge = isReturned
+                        ? '<span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-bold text-[10px]">คืนแล้ว</span>'
+                        : '<span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold text-[10px]">กำลังยืม</span>';
+                    const itemsText = (b.items || []).map(i => escapeHtml(i.name) + ' x' + i.qty).join(', ');
+                    return '<div class="bg-white rounded-xl border border-gray-200 p-3 shadow-sm space-y-2">' +
+                        '<div class="flex items-start justify-between gap-2">' +
+                            '<div class="min-w-0">' +
+                                '<p class="font-mono font-bold text-[#1e3a8a]">' + escapeHtml(b.borrowNo) + '</p>' +
+                                '<p class="font-semibold text-gray-800">' + escapeHtml(b.borrowerName) + ' <span class="text-gray-400 font-normal">(' + escapeHtml(b.borrowerPhone || '-') + ')</span></p>' +
+                            '</div>' +
+                            statusBadge +
+                        '</div>' +
+                        '<p class="text-[11px] text-gray-500">วันที่ยืม: ' + escapeHtml(b.date) + ' • กำหนดคืน: ' + escapeHtml(b.dueDate || '-') + '</p>' +
+                        '<p class="text-[11px] text-gray-700 bg-gray-50 rounded p-2 border border-gray-100">' + itemsText + '</p>' +
+                        (isReturned && b.returnDate ? '<p class="text-[11px] text-green-700 font-semibold">คืนเมื่อ: ' + escapeHtml(b.returnDate) + '</p>' : '') +
+                        '<div class="flex gap-2 pt-1">' +
+                            '<button type="button" onclick="downloadBorrowPdf(' + idx + ')" class="flex-1 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-[11px] transition"><i class="fas fa-file-pdf mr-1"></i> PDF ใบยืม</button>' +
+                            (!isReturned
+                                ? '<button type="button" onclick="confirmReturnBorrow(' + idx + ')" class="flex-1 py-1.5 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-lg font-bold text-[11px] transition"><i class="fas fa-check mr-1"></i> รับคืนสินค้า</button>'
+                                : '') +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            } catch (err) {
+                listEl.innerHTML = '<div class="py-8 text-center text-red-500">เกิดข้อผิดพลาด: ' + escapeHtml(err.message) + '</div>';
+            }
+        }
+
+        async function confirmReturnBorrow(idx) {
+            if (!staffProfile || !cachedBorrows[idx]) return;
+            const borrowNo = cachedBorrows[idx].borrowNo;
+            if (!confirm('ยืนยันรับคืนสินค้าตามใบยืม ' + borrowNo + ' ?')) return;
+            try {
+                const res = await callGasApi({ action: 'markBorrowReturned', borrowNo: borrowNo, userId: staffProfile.userId });
+                if (!res.ok) {
+                    showToast(res.error || 'รับคืนสินค้าไม่สำเร็จ');
+                    return;
+                }
+                showToast('รับคืนสินค้าใบยืม ' + borrowNo + ' แล้ว');
+                loadBorrowHistory();
+            } catch (err) {
+                showToast('เกิดข้อผิดพลาด: ' + err.message);
+            }
+        }
+
+        async function downloadBorrowPdf(idx) {
+            const b = cachedBorrows[idx];
+            if (!b) return;
+            showToast('กำลังสร้างไฟล์ PDF ใบยืม...');
+            try {
+                const res = await callGasApi({ action: 'generateBorrowPdf', borrow: b });
+                if (!res.ok || !res.pdfBase64) {
+                    showToast(res.error || 'สร้างไฟล์ PDF ไม่สำเร็จ');
+                    return;
+                }
+                downloadPdfFromBase64(res.pdfBase64, res.fileName || ('ใบยืมสินค้า_' + b.borrowNo + '.pdf'));
+            } catch (err) {
+                showToast('ดาวน์โหลด PDF ผิดพลาด: ' + err.message);
+            }
         }
 
         // ==================== Utilities ====================
