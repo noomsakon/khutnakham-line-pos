@@ -102,20 +102,27 @@
                     <span id="badge-location" class="text-[11px] bg-blue-900/80 border border-blue-400/50 text-blue-100 px-2 py-1 rounded-full font-semibold">ทุกคลัง</span>
                 </div>
             </div>
-            <div class="max-w-lg mx-auto px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
-                <button type="button" onclick="openProductCheckModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap flex-shrink-0" title="ตรวจสอบรายละเอียดสินค้า">
+            <div class="max-w-lg mx-auto px-4 pb-2.5 flex items-center gap-1.5">
+                <button type="button" onclick="closeDocsMenu(); openProductCheckModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap flex-shrink-0" title="ตรวจสอบรายละเอียดสินค้า">
                     <i class="fas fa-box-open mr-1"></i> ตรวจสอบสินค้า
                 </button>
-                <button type="button" onclick="openReceiptHistoryModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap flex-shrink-0" title="ดูและพิมพ์ใบเสร็จย้อนหลัง">
-                    <i class="fas fa-receipt mr-1"></i> ใบเสร็จ
-                </button>
-                <button type="button" onclick="openSalesSummaryModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap flex-shrink-0" title="สรุปยอดขายและสินค้าขายดี 10 ลำดับ">
-                    <i class="fas fa-chart-bar mr-1"></i> สรุปยอดขาย
-                </button>
-                <button type="button" onclick="openSalesHandoverModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap flex-shrink-0" title="นำส่งเงินขายประจำวัน">
-                    <i class="fas fa-hand-holding-usd mr-1"></i> นำส่งเงินขาย
-                </button>
-                <button type="button" onclick="openBorrowModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap flex-shrink-0" title="ออกใบยืมสินค้าและรับคืนสินค้า">
+                <div class="relative flex-shrink-0" id="docs-menu-wrap">
+                    <button type="button" id="btn-docs-menu" onclick="toggleDocsMenu(event)" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap" title="จัดการเอกสาร">
+                        <i class="fas fa-folder-open mr-1"></i> จัดการเอกสาร <i class="fas fa-chevron-down ml-1 text-[10px]"></i>
+                    </button>
+                    <div id="docs-dropdown" class="hidden absolute left-0 mt-1.5 w-48 bg-white rounded-xl shadow-xl border border-gray-200 overflow-hidden z-40">
+                        <button type="button" onclick="closeDocsMenu(); openSalesSummaryModal()" class="w-full px-3.5 py-2.5 text-left text-xs font-bold text-gray-800 hover:bg-blue-50 flex items-center border-b border-gray-100 transition">
+                            <i class="fas fa-chart-bar w-5 text-[#1e3a8a]"></i> 1. สรุปยอดขาย
+                        </button>
+                        <button type="button" onclick="closeDocsMenu(); openSalesHandoverModal()" class="w-full px-3.5 py-2.5 text-left text-xs font-bold text-gray-800 hover:bg-blue-50 flex items-center border-b border-gray-100 transition">
+                            <i class="fas fa-hand-holding-usd w-5 text-[#1e3a8a]"></i> 2. นำส่งเงินขาย
+                        </button>
+                        <button type="button" onclick="closeDocsMenu(); openReceiptHistoryModal()" class="w-full px-3.5 py-2.5 text-left text-xs font-bold text-gray-800 hover:bg-blue-50 flex items-center transition">
+                            <i class="fas fa-receipt w-5 text-[#1e3a8a]"></i> 3. ใบเสร็จ
+                        </button>
+                    </div>
+                </div>
+                <button type="button" onclick="closeDocsMenu(); openBorrowModal()" class="text-xs bg-white/15 hover:bg-white/25 border border-blue-300/50 text-white px-2.5 py-1.5 rounded-lg font-bold transition flex items-center whitespace-nowrap flex-shrink-0" title="ออกใบยืมสินค้าและรับคืนสินค้า">
                     <i class="fas fa-file-signature mr-1"></i> ใบยืมสินค้า
                 </button>
             </div>
@@ -799,7 +806,7 @@
             if (hit && (now - hit.ts) < PRODUCT_CACHE_TTL_MS) {
                 return hit.res;
             }
-            const res = await fetchProductCached(query);
+            const res = await callGasApi({ action: 'getProduct', query: query });
             if (res && res.ok) {
                 productQueryCache.set(key, { ts: now, res: res });
             }
@@ -2286,6 +2293,25 @@
                 showToast('ดาวน์โหลด PDF ผิดพลาด: ' + err.message);
             }
         }
+
+        // ==================== เมนูจัดการเอกสาร (Dropdown) ====================
+        function toggleDocsMenu(e) {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById('docs-dropdown');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        function closeDocsMenu() {
+            const menu = document.getElementById('docs-dropdown');
+            if (menu) menu.classList.add('hidden');
+        }
+
+        document.addEventListener('click', function(e) {
+            const wrap = document.getElementById('docs-menu-wrap');
+            if (wrap && !wrap.contains(e.target)) {
+                closeDocsMenu();
+            }
+        });
 
         // ==================== Utilities ====================
         function formatMoney(num) {
