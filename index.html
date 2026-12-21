@@ -904,6 +904,7 @@
                 lastReceipt = res.receipt;
                 closeCartModal();
                 showReceiptModal(lastReceipt);
+                await autoNotifyLineAfterCheckout(lastReceipt);
             } catch (err) {
                 showToast('เกิดข้อผิดพลาด: ' + err.message);
             } finally {
@@ -1041,6 +1042,48 @@
                     }
                 }
             };
+        }
+
+        function buildSalesAlertText(rcpt) {
+            const lines = [
+                '🔔 แจ้งเตือนการขาย - ' + (rcpt.shopName || CONFIG.SHOP_NAME),
+                '🧾 เลขที่ใบเสร็จ: ' + rcpt.receiptNo,
+                '🕒 เวลา: ' + (rcpt.timestamp || ''),
+                '👤 พนักงานขาย: ' + (rcpt.staffName || '-'),
+                '',
+                '📦 สินค้าที่ขายและยอดคงเหลือ:'
+            ];
+            (rcpt.items || []).forEach(it => {
+                const unit = it.unit || 'ชิ้น';
+                const locStock = it.remainingLocationStock !== undefined ? it.remainingLocationStock : '-';
+                const totalStock = it.remainingTotalStock !== undefined ? it.remainingTotalStock : '-';
+                lines.push('• ' + it.name + ' (ขาย ' + it.qty + ' ' + unit + ')');
+                lines.push('  └ คงเหลือคลัง ' + (it.locationName || '-') + ': ' + locStock + ' ' + unit + ' (รวมทุกคลัง: ' + totalStock + ' ' + unit + ')');
+            });
+            lines.push('');
+            lines.push('💰 ยอดบิลนี้: ฿' + formatMoney(rcpt.grandTotal) + ' (' + (rcpt.paymentMethod || 'เงินสด') + ')');
+            lines.push('📊 ยอดขายรวมวันนี้: ฿' + formatMoney(rcpt.todaySalesTotal !== undefined ? rcpt.todaySalesTotal : rcpt.grandTotal) + ' (' + (rcpt.todayReceiptCount || 1) + ' บิล)');
+            return lines.join('\n');
+        }
+
+        async function autoNotifyLineAfterCheckout(rcpt) {
+            if (!rcpt) return;
+            if (rcpt.lineAutoNotified) {
+                showToast('ส่งใบเสร็จและแจ้งเตือนยอดขายเข้า LINE แล้ว');
+                return;
+            }
+            if (typeof liff !== 'undefined' && liff.isInClient() && liff.isApiAvailable('sendMessages')) {
+                try {
+                    await liff.sendMessages([
+                        buildReceiptFlexMessage(rcpt),
+                        { type: 'text', text: buildSalesAlertText(rcpt) }
+                    ]);
+                    rcpt.lineAutoNotified = true;
+                    showToast('ส่งใบเสร็จและแจ้งเตือนยอดขายเข้า LINE แล้ว');
+                } catch (err) {
+                    console.warn('LIFF auto sendMessages skipped:', err);
+                }
+            }
         }
 
         async function shareReceiptViaLine() {
