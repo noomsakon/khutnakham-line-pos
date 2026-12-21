@@ -1072,17 +1072,17 @@
                 showToast('ส่งใบเสร็จและแจ้งเตือนยอดขายเข้า LINE แล้ว');
                 return;
             }
-            if (typeof liff !== 'undefined' && liff.isInClient() && liff.isApiAvailable('sendMessages')) {
-                try {
+            try {
+                if (typeof liff !== 'undefined' && liff.isInClient() && typeof liff.sendMessages === 'function') {
                     await liff.sendMessages([
                         buildReceiptFlexMessage(rcpt),
                         { type: 'text', text: buildSalesAlertText(rcpt) }
                     ]);
                     rcpt.lineAutoNotified = true;
                     showToast('ส่งใบเสร็จและแจ้งเตือนยอดขายเข้า LINE แล้ว');
-                } catch (err) {
-                    console.warn('LIFF auto sendMessages skipped:', err);
                 }
+            } catch (err) {
+                console.warn('LIFF auto sendMessages skipped:', err);
             }
         }
 
